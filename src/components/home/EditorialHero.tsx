@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useRef } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { Campaign } from "@/types";
@@ -66,15 +65,14 @@ export default function EditorialHero({ campaign }: EditorialHeroProps) {
       className="relative w-full h-screen min-h-[640px] max-h-[1080px] bg-obsidian overflow-hidden flex items-end"
     >
       {/* Background Campaign Media - Cinematic Video */}
-      <div ref={imageRef} className="absolute inset-0 z-0 will-change-transform overflow-hidden">
+      <div ref={imageRef} className="absolute inset-0 z-0 will-change-transform overflow-hidden bg-obsidian">
         <video
           autoPlay
           loop
           muted
           playsInline
           preload="auto"
-          poster={campaign.heroImage}
-          className="w-full h-full object-cover object-center filter brightness-90 contrast-105"
+          className="w-full h-full object-cover object-center filter brightness-90 contrast-105 bg-obsidian"
         >
           <source src="/hero-video.mp4" type="video/mp4" />
         </video>
