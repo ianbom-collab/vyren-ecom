@@ -1,12 +1,79 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useRef } from "react";
 import Link from "next/link";
 import { ArrowRight, Check } from "lucide-react";
+import { useGSAP, gsap, MOTION } from "@/lib/motion";
 
 export default function Footer() {
   const [email, setEmail] = useState("");
   const [subscribed, setSubscribed] = useState(false);
+  const containerRef = useRef<HTMLElement>(null);
+  const newsletterRef = useRef<HTMLDivElement>(null);
+  const columnsRef = useRef<HTMLDivElement>(null);
+  const bottomRef = useRef<HTMLDivElement>(null);
+
+  useGSAP(
+    () => {
+      const mm = gsap.matchMedia();
+
+      mm.add("(prefers-reduced-motion: reduce)", () => {
+        gsap.set(
+          [newsletterRef.current, columnsRef.current?.children || [], bottomRef.current],
+          { opacity: 1, y: 0 }
+        );
+      });
+
+      mm.add("(prefers-reduced-motion: no-preference)", () => {
+        const tl = gsap.timeline({
+          scrollTrigger: {
+            trigger: containerRef.current,
+            start: "top 92%",
+            toggleActions: MOTION.trigger.toggleActions,
+          },
+        });
+
+        if (newsletterRef.current) {
+          tl.from(newsletterRef.current, {
+            y: 15,
+            opacity: 0,
+            duration: 0.65,
+            ease: MOTION.ease.smooth,
+            clearProps: "all",
+          });
+        }
+
+        if (columnsRef.current) {
+          tl.from(
+            columnsRef.current.children,
+            {
+              y: 15,
+              opacity: 0,
+              duration: 0.6,
+              stagger: 0.07,
+              ease: MOTION.ease.smooth,
+              clearProps: "all",
+            },
+            "-=0.3"
+          );
+        }
+
+        if (bottomRef.current) {
+          tl.from(
+            bottomRef.current,
+            {
+              opacity: 0,
+              duration: 0.5,
+              ease: "none",
+              clearProps: "all",
+            },
+            "-=0.2"
+          );
+        }
+      });
+    },
+    { scope: containerRef }
+  );
 
   const handleSubscribe = (e: React.FormEvent) => {
     e.preventDefault();
@@ -17,10 +84,13 @@ export default function Footer() {
   };
 
   return (
-    <footer className="w-full bg-rich text-warmgrey border-t border-bordergrey/60 pt-16 pb-12">
+    <footer
+      ref={containerRef}
+      className="w-full bg-rich text-warmgrey border-t border-bordergrey/60 pt-16 pb-12 overflow-hidden"
+    >
       <div className="max-w-7xl mx-auto px-6 sm:px-12">
         {/* Newsletter Section */}
-        <div className="border-b border-bordergrey/40 pb-16 mb-16">
+        <div ref={newsletterRef} className="border-b border-bordergrey/40 pb-16 mb-16">
           <div className="max-w-xl">
             <h3 className="text-xs tracking-[0.25em] uppercase text-ivory font-medium mb-2">
               JOIN THE VYREN ARCHIVE
@@ -62,7 +132,10 @@ export default function Footer() {
         </div>
 
         {/* Footer Navigation Columns */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-10 pb-16 border-b border-bordergrey/40 text-xs tracking-[0.18em] uppercase">
+        <div
+          ref={columnsRef}
+          className="grid grid-cols-2 md:grid-cols-4 gap-10 pb-16 border-b border-bordergrey/40 text-xs tracking-[0.18em] uppercase"
+        >
           {/* Col 1: Collections */}
           <div>
             <h4 className="text-ivory font-medium mb-4 tracking-[0.2em]">COLLECTIONS</h4>
@@ -193,7 +266,10 @@ export default function Footer() {
         </div>
 
         {/* Bottom Row */}
-        <div className="pt-8 flex flex-col sm:flex-row items-center justify-between text-[11px] tracking-[0.16em] uppercase text-stone gap-4">
+        <div
+          ref={bottomRef}
+          className="pt-8 flex flex-col sm:flex-row items-center justify-between text-[11px] tracking-[0.16em] uppercase text-stone gap-4"
+        >
           <div className="flex items-center gap-6">
             <span>&copy; 2026 VYREN. ALL RIGHTS RESERVED.</span>
             <span className="hidden sm:inline">&bull;</span>

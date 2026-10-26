@@ -5,13 +5,57 @@ import Link from "next/link";
 import { Trash2, Minus, Plus, ArrowRight, ShieldCheck, Check } from "lucide-react";
 import { useCart } from "@/context/CartContext";
 import { formatPrice } from "@/lib/utils";
-import { useState } from "react";
+import { useState, useRef } from "react";
+import { useGSAP, gsap, MOTION } from "@/lib/motion";
 
 export default function CartPage() {
   const { items, removeItem, updateQuantity, clearCart, subtotal, itemCount } = useCart();
   const [promoCode, setPromoCode] = useState("");
   const [promoApplied, setPromoApplied] = useState(false);
   const [checkoutNotice, setCheckoutNotice] = useState(false);
+
+  const containerRef = useRef<HTMLDivElement>(null);
+  const itemsContainerRef = useRef<HTMLDivElement>(null);
+  const summaryRef = useRef<HTMLDivElement>(null);
+
+  useGSAP(
+    () => {
+      const mm = gsap.matchMedia();
+
+      mm.add("(prefers-reduced-motion: reduce)", () => {
+        if (itemsContainerRef.current) {
+          gsap.set(itemsContainerRef.current.children, { opacity: 1, y: 0 });
+        }
+        if (summaryRef.current) {
+          gsap.set(summaryRef.current, { opacity: 1, y: 0 });
+        }
+      });
+
+      mm.add("(prefers-reduced-motion: no-preference)", () => {
+        if (itemsContainerRef.current) {
+          gsap.from(itemsContainerRef.current.children, {
+            y: 15,
+            opacity: 0,
+            duration: 0.6,
+            stagger: 0.05,
+            ease: MOTION.ease.smooth,
+            clearProps: "all",
+          });
+        }
+
+        if (summaryRef.current) {
+          gsap.from(summaryRef.current, {
+            y: 15,
+            opacity: 0,
+            duration: 0.65,
+            ease: MOTION.ease.luxury,
+            clearProps: "all",
+          });
+        }
+      });
+    },
+    { scope: containerRef, dependencies: [items.length] }
+  );
 
   const freeShippingThreshold = 300;
   const progressToFreeShipping = Math.min(
@@ -30,7 +74,7 @@ export default function CartPage() {
   const total = Math.max(0, subtotal - discount);
 
   return (
-    <div className="w-full bg-obsidian min-h-screen py-12 sm:py-20">
+    <div ref={containerRef} className="w-full bg-obsidian min-h-screen py-12 sm:py-20">
       <div className="max-w-7xl mx-auto px-6 sm:px-12">
         {/* Page Title */}
         <div className="flex flex-col sm:flex-row items-start sm:items-end justify-between pb-6 border-b border-bordergrey/40 mb-10 gap-4">
@@ -71,7 +115,7 @@ export default function CartPage() {
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12">
             {/* Left: Bag Items List (8 cols) */}
-            <div className="lg:col-span-8 space-y-6">
+            <div ref={itemsContainerRef} className="lg:col-span-8 space-y-6">
               {/* Free Shipping Progress Notification */}
               <div className="p-4 bg-rich border border-bordergrey/40">
                 <div className="flex items-center justify-between text-xs tracking-wider mb-2">
@@ -164,7 +208,7 @@ export default function CartPage() {
 
             {/* Right: Order Summary Card (4 cols) */}
             <div className="lg:col-span-4">
-              <div className="bg-rich border border-bordergrey p-6 sm:p-8 sticky top-28">
+              <div ref={summaryRef} className="bg-rich border border-bordergrey p-6 sm:p-8 sticky top-28">
                 <h3 className="text-xs uppercase tracking-[0.2em] font-mono text-stone pb-4 border-b border-bordergrey/40 mb-6">
                   ORDER SUMMARY
                 </h3>

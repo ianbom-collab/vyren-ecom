@@ -1,10 +1,11 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useRef } from "react";
 import { Product, CollectionMeta } from "@/types";
 import CollectionHeader from "@/components/collections/CollectionHeader";
 import CollectionFilters, { FilterState } from "@/components/collections/CollectionFilters";
 import ProductCard from "@/components/products/ProductCard";
+import { useGSAP, gsap, MOTION } from "@/lib/motion";
 
 interface CollectionViewProps {
   collection: CollectionMeta;
@@ -18,6 +19,9 @@ export default function CollectionView({ collection, initialProducts }: Collecti
     size: "All",
     sortBy: "featured",
   });
+
+  const gridContainerRef = useRef<HTMLDivElement>(null);
+  const gridRef = useRef<HTMLDivElement>(null);
 
   // Extract distinct categories available within this collection
   const availableCategories = useMemo(() => {
@@ -68,6 +72,32 @@ export default function CollectionView({ collection, initialProducts }: Collecti
     return result;
   }, [initialProducts, filters]);
 
+  useGSAP(
+    () => {
+      const mm = gsap.matchMedia();
+
+      mm.add("(prefers-reduced-motion: reduce)", () => {
+        if (gridRef.current) {
+          gsap.set(gridRef.current.children, { opacity: 1, y: 0 });
+        }
+      });
+
+      mm.add("(prefers-reduced-motion: no-preference)", () => {
+        if (gridRef.current && gridRef.current.children.length > 0) {
+          gsap.from(gridRef.current.children, {
+            y: 20,
+            opacity: 0,
+            duration: 0.55,
+            stagger: 0.035,
+            ease: MOTION.ease.smooth,
+            clearProps: "all",
+          });
+        }
+      });
+    },
+    { scope: gridContainerRef, dependencies: [filters] }
+  );
+
   return (
     <div className="w-full bg-obsidian min-h-screen">
       {/* 1. Collection Hero Header */}
@@ -82,7 +112,7 @@ export default function CollectionView({ collection, initialProducts }: Collecti
       />
 
       {/* 3. Product Grid */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-8 lg:px-12 py-10 sm:py-16">
+      <div ref={gridContainerRef} className="max-w-7xl mx-auto px-4 sm:px-8 lg:px-12 py-10 sm:py-16">
         {filteredProducts.length === 0 ? (
           <div className="w-full py-24 text-center">
             <p className="text-sm uppercase tracking-widest text-stone mb-4 font-mono">
@@ -98,7 +128,7 @@ export default function CollectionView({ collection, initialProducts }: Collecti
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6 lg:gap-8">
+          <div ref={gridRef} className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6 lg:gap-8">
             {filteredProducts.map((product) => (
               <ProductCard key={product.id} product={product} aspect="3/4" />
             ))}

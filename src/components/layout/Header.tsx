@@ -19,20 +19,40 @@ export default function Header() {
   const [isNavOpen, setIsNavOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
 
+  const isHome = pathname === "/";
+  const isTransparent = isHome && !isScrolled;
+
   useEffect(() => {
     const handleScroll = () => {
-      setIsScrolled(window.scrollY > 20);
+      if (isHome) {
+        const hero = document.getElementById("hero-section");
+        if (hero) {
+          const rect = hero.getBoundingClientRect();
+          // Navbar becomes solid obsidian once scrolled past hero section
+          setIsScrolled(rect.bottom <= 80);
+          return;
+        }
+      }
+      setIsScrolled(window.scrollY > 40);
     };
+
+    handleScroll();
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
+  }, [isHome]);
 
   return (
     <>
       <header
-        className="sticky top-0 z-40 w-full transition-all duration-300 border-b bg-obsidian/95 backdrop-blur-md text-ivory border-bordergrey/50 shadow-sm"
+        className={`${
+          isHome ? "fixed top-0 left-0 right-0 z-40 w-full" : "sticky top-0 z-40 w-full"
+        } transition-all duration-500 ${
+          isTransparent
+            ? "bg-transparent border-b border-transparent shadow-none text-ivory"
+            : "bg-obsidian/95 backdrop-blur-md border-b border-bordergrey/50 shadow-sm text-ivory"
+        }`}
       >
-        <AnnouncementBar />
+        <AnnouncementBar isTransparent={isTransparent} />
         <div className="w-full px-4 sm:px-8 py-3.5 grid grid-cols-[1fr,auto,1fr] items-center gap-4">
           {/* Left Column: Menu Drawer + Primary Categories */}
           <div className="flex items-center gap-6 justify-start">

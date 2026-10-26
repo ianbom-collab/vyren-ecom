@@ -1,18 +1,48 @@
 "use client";
 
+import { useRef } from "react";
 import Link from "next/link";
 import { ArrowRight, Heart } from "lucide-react";
 import { useWishlist } from "@/context/WishlistContext";
 import { PRODUCTS } from "@/data/products";
 import ProductCard from "@/components/products/ProductCard";
+import { useGSAP, gsap, MOTION } from "@/lib/motion";
 
 export default function WishlistPage() {
   const { wishlistSlugs, clearWishlist } = useWishlist();
+  const containerRef = useRef<HTMLDivElement>(null);
+  const gridRef = useRef<HTMLDivElement>(null);
 
   const savedProducts = PRODUCTS.filter((p) => wishlistSlugs.includes(p.slug));
 
+  useGSAP(
+    () => {
+      const mm = gsap.matchMedia();
+
+      mm.add("(prefers-reduced-motion: reduce)", () => {
+        if (gridRef.current) {
+          gsap.set(gridRef.current.children, { opacity: 1, y: 0 });
+        }
+      });
+
+      mm.add("(prefers-reduced-motion: no-preference)", () => {
+        if (gridRef.current && gridRef.current.children.length > 0) {
+          gsap.from(gridRef.current.children, {
+            y: 20,
+            opacity: 0,
+            duration: 0.55,
+            stagger: 0.04,
+            ease: MOTION.ease.smooth,
+            clearProps: "all",
+          });
+        }
+      });
+    },
+    { scope: containerRef, dependencies: [savedProducts.length] }
+  );
+
   return (
-    <div className="w-full bg-obsidian min-h-screen py-12 sm:py-20">
+    <div ref={containerRef} className="w-full bg-obsidian min-h-screen py-12 sm:py-20">
       <div className="max-w-7xl mx-auto px-6 sm:px-12">
         {/* Header */}
         <div className="flex flex-col sm:flex-row items-start sm:items-end justify-between pb-6 border-b border-bordergrey/40 mb-10 gap-4">
@@ -54,7 +84,7 @@ export default function WishlistPage() {
             </Link>
           </div>
         ) : (
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6 lg:gap-8">
+          <div ref={gridRef} className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6 lg:gap-8">
             {savedProducts.map((product) => (
               <ProductCard key={product.id} product={product} aspect="3/4" />
             ))}

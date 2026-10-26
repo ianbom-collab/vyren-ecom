@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 import { CartProvider } from "@/context/CartContext";
 import { WishlistProvider } from "@/context/WishlistContext";
+import MotionProvider from "@/components/layout/MotionProvider";
 import Header from "@/components/layout/Header";
 import CartDrawer from "@/components/layout/CartDrawer";
 import Footer from "@/components/layout/Footer";
@@ -25,10 +26,12 @@ export default function RootLayout({
       <body className="min-h-screen bg-obsidian text-ivory flex flex-col antialiased selection:bg-hoversurface selection:text-ivory">
         <CartProvider>
           <WishlistProvider>
-            <Header />
-            <CartDrawer />
-            <main className="flex-1 w-full">{children}</main>
-            <Footer />
+            <MotionProvider>
+              <Header />
+              <CartDrawer />
+              <main className="flex-1 w-full">{children}</main>
+              <Footer />
+            </MotionProvider>
           </WishlistProvider>
         </CartProvider>
       </body>

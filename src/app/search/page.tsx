@@ -1,10 +1,11 @@
 "use client";
 
-import { useState, useMemo, Suspense } from "react";
+import { useState, useMemo, Suspense, useRef } from "react";
 import { useSearchParams } from "next/navigation";
 import { Search as SearchIcon, X } from "lucide-react";
 import { PRODUCTS } from "@/data/products";
 import ProductCard from "@/components/products/ProductCard";
+import { useGSAP, gsap, MOTION } from "@/lib/motion";
 
 function SearchContent() {
   const searchParams = useSearchParams();
@@ -12,6 +13,9 @@ function SearchContent() {
 
   const [query, setQuery] = useState(initialQuery);
   const [selectedCategory, setSelectedCategory] = useState<string>("All");
+
+  const containerRef = useRef<HTMLDivElement>(null);
+  const gridRef = useRef<HTMLDivElement>(null);
 
   const categories = ["All", "Outerwear", "Tops", "Bottoms", "Footwear", "Accessories"];
 
@@ -38,8 +42,34 @@ function SearchContent() {
     return list;
   }, [query, selectedCategory]);
 
+  useGSAP(
+    () => {
+      const mm = gsap.matchMedia();
+
+      mm.add("(prefers-reduced-motion: reduce)", () => {
+        if (gridRef.current) {
+          gsap.set(gridRef.current.children, { opacity: 1, y: 0 });
+        }
+      });
+
+      mm.add("(prefers-reduced-motion: no-preference)", () => {
+        if (gridRef.current && gridRef.current.children.length > 0) {
+          gsap.from(gridRef.current.children, {
+            y: 20,
+            opacity: 0,
+            duration: 0.5,
+            stagger: 0.03,
+            ease: MOTION.ease.smooth,
+            clearProps: "all",
+          });
+        }
+      });
+    },
+    { scope: containerRef, dependencies: [query, selectedCategory] }
+  );
+
   return (
-    <div className="w-full bg-obsidian min-h-screen py-12 sm:py-20">
+    <div ref={containerRef} className="w-full bg-obsidian min-h-screen py-12 sm:py-20">
       <div className="max-w-7xl mx-auto px-6 sm:px-12">
         {/* Search Header */}
         <div className="max-w-3xl mx-auto mb-12 sm:mb-16 text-center">
@@ -120,7 +150,7 @@ function SearchContent() {
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6 lg:gap-8">
+          <div ref={gridRef} className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6 lg:gap-8">
             {filtered.map((item) => (
               <ProductCard key={item.id} product={item} aspect="3/4" />
             ))}

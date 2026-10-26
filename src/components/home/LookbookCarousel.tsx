@@ -4,6 +4,7 @@ import React, { useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { useGSAP, gsap, MOTION } from "@/lib/motion";
 
 interface LookbookCarouselProps {
   images: string[];
@@ -11,7 +12,54 @@ interface LookbookCarouselProps {
 }
 
 export default function LookbookCarousel({ images, campaignTitle }: LookbookCarouselProps) {
+  const containerRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
+
+  useGSAP(
+    () => {
+      const mm = gsap.matchMedia();
+
+      mm.add("(prefers-reduced-motion: reduce)", () => {
+        gsap.set([".lookbook-header", ".lookbook-card"], {
+          opacity: 1,
+          y: 0,
+          scale: 1,
+        });
+      });
+
+      mm.add("(prefers-reduced-motion: no-preference)", () => {
+        const tl = gsap.timeline({
+          scrollTrigger: {
+            trigger: containerRef.current,
+            start: MOTION.trigger.grid,
+            toggleActions: MOTION.trigger.toggleActions,
+          },
+        });
+
+        tl.from(".lookbook-header", {
+          opacity: 0,
+          y: 12,
+          duration: 0.5,
+          ease: MOTION.ease.luxury,
+          clearProps: "all",
+        });
+
+        tl.from(
+          ".lookbook-card",
+          {
+            scale: 0.94,
+            opacity: 0,
+            duration: 0.55,
+            stagger: 0.04,
+            ease: MOTION.ease.smooth,
+            clearProps: "all",
+          },
+          "-=0.25"
+        );
+      });
+    },
+    { scope: containerRef }
+  );
 
   const scroll = (direction: "left" | "right") => {
     if (!scrollRef.current) return;
@@ -23,9 +71,9 @@ export default function LookbookCarousel({ images, campaignTitle }: LookbookCaro
   };
 
   return (
-    <div className="w-full bg-rich py-6 border-b border-bordergrey/40">
+    <div ref={containerRef} className="w-full bg-rich py-6 border-b border-bordergrey/40 overflow-hidden">
       <div className="max-w-7xl mx-auto px-6 sm:px-12">
-        <div className="flex items-center justify-between mb-4">
+        <div className="lookbook-header flex items-center justify-between mb-4">
           <span className="text-[10px] tracking-[0.25em] uppercase text-stone font-mono">
             {campaignTitle} &bull; LOOKBOOK EDIT
           </span>
@@ -33,14 +81,14 @@ export default function LookbookCarousel({ images, campaignTitle }: LookbookCaro
             <button
               onClick={() => scroll("left")}
               aria-label="Scroll lookbook left"
-              className="p-1.5 bg-graphite border border-bordergrey/50 text-stone hover:text-ivory transition-colors"
+              className="p-1.5 bg-graphite border border-bordergrey/50 text-stone hover:text-ivory transition-colors active:scale-95"
             >
               <ChevronLeft className="w-3.5 h-3.5" />
             </button>
             <button
               onClick={() => scroll("right")}
               aria-label="Scroll lookbook right"
-              className="p-1.5 bg-graphite border border-bordergrey/50 text-stone hover:text-ivory transition-colors"
+              className="p-1.5 bg-graphite border border-bordergrey/50 text-stone hover:text-ivory transition-colors active:scale-95"
             >
               <ChevronRight className="w-3.5 h-3.5" />
             </button>
@@ -57,7 +105,7 @@ export default function LookbookCarousel({ images, campaignTitle }: LookbookCaro
             <Link
               key={idx}
               href="/editorial"
-              className="relative w-[180px] sm:w-[220px] aspect-[3/4] flex-shrink-0 snap-start bg-graphite overflow-hidden group block"
+              className="lookbook-card relative w-[180px] sm:w-[220px] aspect-[3/4] flex-shrink-0 snap-start bg-graphite overflow-hidden group block"
             >
               <Image
                 src={img}

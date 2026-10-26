@@ -48,6 +48,7 @@ export default function HomePage() {
         subtitle="UTILITY & ARCHITECTURE"
         viewAllLink="/collections/footwear"
         products={footwearAndAccessories}
+        animationVariant="soft-scale"
       />
 
       {/* 8. Brand Editorial Manifesto */}

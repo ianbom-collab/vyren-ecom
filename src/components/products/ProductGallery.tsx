@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useRef } from "react";
 import Image from "next/image";
 import { ZoomIn, X, ChevronLeft, ChevronRight } from "lucide-react";
+import { useGSAP, gsap, MOTION } from "@/lib/motion";
 
 interface ProductGalleryProps {
   images: string[];
@@ -11,12 +12,41 @@ interface ProductGalleryProps {
 
 export default function ProductGallery({ images, productName }: ProductGalleryProps) {
   const [zoomIndex, setZoomIndex] = useState<number | null>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const galleryRef = useRef<HTMLDivElement>(null);
 
   // Fallback if image list is single
   const displayImages = images.length > 0 ? images : ["https://images.unsplash.com/photo-1544441893-675973e31985?auto=format&fit=crop&w=1200&q=80"];
 
+  useGSAP(
+    () => {
+      const mm = gsap.matchMedia();
+
+      mm.add("(prefers-reduced-motion: reduce)", () => {
+        if (galleryRef.current) {
+          gsap.set(galleryRef.current.children, { opacity: 1, scale: 1, y: 0 });
+        }
+      });
+
+      mm.add("(prefers-reduced-motion: no-preference)", () => {
+        if (galleryRef.current) {
+          gsap.from(galleryRef.current.children, {
+            opacity: 0,
+            scale: 0.98,
+            y: 16,
+            duration: 0.7,
+            stagger: 0.08,
+            ease: MOTION.ease.smooth,
+            clearProps: "all",
+          });
+        }
+      });
+    },
+    { scope: containerRef }
+  );
+
   return (
-    <div className="w-full">
+    <div ref={containerRef} className="w-full">
       {/* Mobile Horizontal Snap Reel */}
       <div className="md:hidden flex overflow-x-auto snap-x snap-mandatory no-scrollbar w-full aspect-[3/4] bg-graphite relative">
         {displayImages.map((src, idx) => (
@@ -44,7 +74,7 @@ export default function ProductGallery({ images, productName }: ProductGalleryPr
       </div>
 
       {/* Desktop Vertical Stacked Image Gallery */}
-      <div className="hidden md:flex flex-col gap-4 w-full">
+      <div ref={galleryRef} className="hidden md:flex flex-col gap-4 w-full">
         {displayImages.map((src, idx) => (
           <div
             key={idx}

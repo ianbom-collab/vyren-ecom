@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { Heart, Minus, Plus, Check, ShieldCheck, Truck, RotateCcw } from "lucide-react";
 import { Product } from "@/types";
 import { formatPrice } from "@/lib/utils";
@@ -8,6 +8,7 @@ import { useCart } from "@/context/CartContext";
 import { useWishlist } from "@/context/WishlistContext";
 import SizeGuideModal from "@/components/products/SizeGuideModal";
 import ProductAccordions from "@/components/products/ProductAccordions";
+import { useGSAP, gsap, MOTION } from "@/lib/motion";
 
 interface ProductInfoProps {
   product: Product;
@@ -17,6 +18,7 @@ export default function ProductInfo({ product }: ProductInfoProps) {
   const { addItem } = useCart();
   const { isInWishlist, toggleWishlist } = useWishlist();
 
+  const containerRef = useRef<HTMLDivElement>(null);
   const [selectedColor, setSelectedColor] = useState(
     product.colors[0]?.name || "Obsidian"
   );
@@ -26,6 +28,32 @@ export default function ProductInfo({ product }: ProductInfoProps) {
   const [addedAnimation, setAddedAnimation] = useState(false);
 
   const favorited = isInWishlist(product.slug);
+
+  useGSAP(
+    () => {
+      const mm = gsap.matchMedia();
+
+      mm.add("(prefers-reduced-motion: reduce)", () => {
+        if (containerRef.current) {
+          gsap.set(containerRef.current.children, { opacity: 1, y: 0 });
+        }
+      });
+
+      mm.add("(prefers-reduced-motion: no-preference)", () => {
+        if (containerRef.current) {
+          gsap.from(containerRef.current.children, {
+            opacity: 0,
+            y: 16,
+            duration: 0.65,
+            stagger: 0.045,
+            ease: MOTION.ease.luxury,
+            clearProps: "all",
+          });
+        }
+      });
+    },
+    { scope: containerRef }
+  );
 
   const handleAddToCart = () => {
     addItem({
@@ -44,7 +72,7 @@ export default function ProductInfo({ product }: ProductInfoProps) {
   };
 
   return (
-    <div className="flex flex-col w-full text-left">
+    <div ref={containerRef} className="flex flex-col w-full text-left">
       {/* Category / Subtitle */}
       <span className="text-[10px] font-mono tracking-[0.25em] uppercase text-stone mb-2">
         VYREN / {product.category.toUpperCase()} // EDITION 2026

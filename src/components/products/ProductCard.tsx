@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Heart } from "lucide-react";
@@ -16,11 +16,20 @@ interface ProductCardProps {
 export default function ProductCard({ product, aspect = "3/4" }: ProductCardProps) {
   const { isInWishlist, toggleWishlist } = useWishlist();
   const favorited = isInWishlist(product.slug);
+  const [pop, setPop] = useState(false);
 
   const primaryImage = product.images[0];
   const secondaryImage = product.images[1] || product.images[0];
 
   const aspectClass = aspect === "1/1" ? "aspect-square" : "aspect-[3/4]";
+
+  const handleWishlistClick = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setPop(true);
+    toggleWishlist(product.slug);
+    setTimeout(() => setPop(false), 250);
+  };
 
   return (
     <div className="group relative flex flex-col w-full text-left">
@@ -29,26 +38,28 @@ export default function ProductCard({ product, aspect = "3/4" }: ProductCardProp
         href={`/products/${product.slug}`}
         className={`relative ${aspectClass} w-full bg-graphite overflow-hidden block`}
       >
-        {/* Primary Image */}
-        <Image
-          src={primaryImage}
-          alt={product.name}
-          fill
-          sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
-          className="object-cover transition-opacity duration-500 group-hover:opacity-0"
-        />
+        <div className="relative w-full h-full transform transition-transform duration-700 ease-out group-hover:scale-[1.03]">
+          {/* Primary Image */}
+          <Image
+            src={primaryImage}
+            alt={product.name}
+            fill
+            sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+            className="object-cover transition-opacity duration-500 group-hover:opacity-0"
+          />
 
-        {/* Secondary Hover Image (Pure CSS swap) */}
-        <Image
-          src={secondaryImage}
-          alt={`${product.name} detail view`}
-          fill
-          sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
-          className="object-cover opacity-0 transition-opacity duration-500 group-hover:opacity-100"
-        />
+          {/* Secondary Hover Image (Pure CSS swap) */}
+          <Image
+            src={secondaryImage}
+            alt={`${product.name} detail view`}
+            fill
+            sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+            className="object-cover opacity-0 transition-opacity duration-500 group-hover:opacity-100"
+          />
+        </div>
 
         {/* Badges */}
-        <div className="absolute top-2.5 left-2.5 z-10 flex flex-col gap-1">
+        <div className="absolute top-2.5 left-2.5 z-10 flex flex-col gap-1 pointer-events-none">
           {product.isNew && (
             <span className="bg-obsidian/90 text-ivory text-[9px] font-mono tracking-widest uppercase px-2 py-0.5 border border-bordergrey/40">
               NEW
@@ -64,16 +75,16 @@ export default function ProductCard({ product, aspect = "3/4" }: ProductCardProp
 
       {/* Wishlist Button */}
       <button
-        onClick={(e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          toggleWishlist(product.slug);
-        }}
+        onClick={handleWishlistClick}
         aria-label={favorited ? "Remove from wishlist" : "Add to wishlist"}
-        className="absolute top-2.5 right-2.5 z-10 p-1.5 bg-obsidian/70 backdrop-blur-sm hover:bg-obsidian text-stone hover:text-ivory transition-colors"
+        className={`absolute top-2.5 right-2.5 z-10 p-1.5 bg-obsidian/70 backdrop-blur-sm hover:bg-obsidian text-stone hover:text-ivory transition-all duration-200 ${
+          pop ? "scale-125" : "scale-100"
+        }`}
       >
         <Heart
-          className={`w-3.5 h-3.5 stroke-[1.5] ${favorited ? "fill-ivory text-ivory" : ""}`}
+          className={`w-3.5 h-3.5 stroke-[1.5] transition-colors duration-200 ${
+            favorited ? "fill-ivory text-ivory" : ""
+          }`}
         />
       </button>
 
